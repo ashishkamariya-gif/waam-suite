@@ -2,65 +2,142 @@
 
 **An open-source engineering toolkit for Wire Arc Additive Manufacturing (WAAM).**
 
-WAAM-Suite aims to provide accessible, transparent, and reproducible computational tools for WAAM researchers, students, and manufacturing engineers.
+WAAM-Suite is a Python-based, web-accessible engineering toolkit developed to support researchers, students, and manufacturing engineers working in Wire Arc Additive Manufacturing (WAAM).
 
-## Current status
+The project brings together engineering calculations and image-based bead geometry analysis in a simple, interactive interface built with Streamlit.
 
-**Prototype v0.1** — initial WAAM engineering calculator.
+**Live application:** https://waam-suite-7vwwu5y9wgkvadxcapb4xc.streamlit.app/
 
-### Current features
+**GitHub repository:** https://github.com/ashishkamariya-gif/waam-suite
 
-- Arc power calculation
-- Arc energy per unit length
-- Estimated net heat input using a user-specified thermal efficiency
-- Theoretical wire mass feed rate
-- Estimated deposited mass rate using a user-specified deposition efficiency
-- Visible equations and assumptions
+## Project objectives
 
-### Planned modules
+- Provide accessible engineering calculators for WAAM.
+- Make calculation methods, equations, and assumptions transparent.
+- Support preliminary analysis of deposition and bead geometry.
+- Provide an accessible starting point for computational tools in WAAM research and manufacturing.
 
-1. WAAM process calculator
-2. Bead geometry and image analysis
-3. Experimental data management and visualization
-4. Design of experiments (DOE), response surface methodology (RSM), and ANOVA
-5. Process parameter optimization
-6. Thermal history analysis
-7. Multilayer deposition planning
-8. Functionally graded material (FGM) composition and wire-feed planning
+## Current features
 
-## Run locally
+### 1. Process Energy and Deposition Calculator
+
+Calculates and estimates:
+
+- Arc power.
+- Arc energy per unit length.
+- Net heat input using user-defined thermal efficiency.
+- Theoretical wire mass feed rate.
+- Estimated deposited mass rate using user-defined deposition efficiency.
+
+The calculator displays the relevant equations and calculation assumptions.
+
+### 2. WAAM Bead Geometry Analyzer
+
+Estimates bead geometry using user-defined bead width and height.
+
+Available idealized bead profiles:
+
+- Parabolic.
+- Elliptical.
+- Rectangular.
+
+Outputs include:
+
+- Estimated bead cross-sectional area.
+- Width-to-height ratio.
+- Estimated deposited volume per unit length.
+- Estimated bead mass per unit length using material density.
+
+### 3. Image-Based Bead Geometry Analysis
+
+Provides a basic image-processing approach for analyzing WAAM bead cross-sections.
+
+Features include:
+
+- Uploading cross-sectional images.
+- Image calibration using a known scale.
+- User-defined substrate reference line.
+- Grayscale threshold-based bead segmentation.
+- Visualization of the detected bead boundary.
+- Estimation of bead area, width, and reinforcement height.
+- Estimated deposited volume.
+- CSV export of analysis results.
+
+The image-processing results should be visually inspected and compared with independent measurements before engineering use.
+
+## Technology stack
+
+- Python
+- Streamlit
+- OpenCV
+- NumPy
+- Pillow
+- Matplotlib
+
+## Accessing the application
+
+WAAM-Suite is deployed using Streamlit Community Cloud.
+
+Open the application directly:
+
+https://waam-suite-7vwwu5y9wgkvadxcapb4xc.streamlit.app/
+
+No local Python installation is required to use the deployed application.
+
+## Running locally
+
+For users who want to run or modify the project locally:
 
 1. Install Python 3.
 2. Download or clone this repository.
-3. Open a terminal in the project folder.
-4. Install dependencies:
+3. Open a terminal in the project directory.
+4. Install the required dependencies:
 
-   ```bash
-   python -m pip install -r requirements.txt
-   ```
+```bash
+python -m pip install -r requirements.txt
+```
 
-5. Start the app:
+5. Start the application:
 
-   ```bash
-   streamlit run app.py
-   ```
+```bash
+streamlit run app.py
+```
 
-## Engineering notes
+## Engineering considerations and limitations
 
-All results depend on the correctness of input data, units, and assumptions. Thermal efficiency and deposition efficiency are separate quantities. The user must supply defensible values for the process under study.
+WAAM-Suite is an open-source prototype intended for preliminary engineering calculations and analysis.
 
-This prototype is an engineering calculation aid, not a welding procedure specification, process qualification, or substitute for experimental validation. Validate equations, assumptions, and outputs before using them for engineering decisions or publications.
+- Calculated outputs depend on the accuracy of input parameters and units.
+- Thermal efficiency and deposition efficiency are user-defined assumptions.
+- Idealized bead profiles are approximations and may not represent actual deposited geometries.
+- Image-based segmentation can be affected by image quality, contrast, scale calibration, and substrate identification.
+- Image-processing measurements require independent verification.
 
-## Contributing
+The application is not a substitute for experimental characterization, welding procedure qualification, or engineering judgment.
 
-Contributions are welcome. Please open an issue before substantial changes so that the proposed feature, assumptions, and validation approach can be discussed.
+## Open-source contribution
 
-When contributing calculations, include:
-- Equation and reference
-- Input/output units
-- Assumptions and applicable process range
-- A test case with independently checked expected results
+Contributions, suggestions, and feedback from the WAAM research and manufacturing community are welcome.
+
+Users are encouraged to open GitHub issues to report bugs, suggest improvements, or discuss potential contributions.
+
+For calculation-related contributions, please provide:
+
+- Governing equation and reference.
+- Input and output units.
+- Assumptions and limitations.
+- An example test case with expected results.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+This project is distributed under the MIT License. See [LICENSE](LICENSE) for details.
+
+## Author
+
+**Ashish Yadav**
+
+WAAM | Wire Arc Additive Manufacturing | Process Engineering | Additive Manufacturing Research
+
+---
+
+*WAAM-Suite is an evolving open-source project. Feedback and contributions are welcome.*
