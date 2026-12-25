@@ -5,10 +5,10 @@ st.set_page_config(page_title="WAAM-Suite", page_icon="🧰", layout="wide")
 
 st.title("WAAM-Suite")
 st.subheader("Open-source engineering toolkit for Wire Arc Additive Manufacturing")
-st.info("Prototype v0.2 — verify all calculations against your process, material data, and applicable standards before engineering use.")
+st.info("Prototype v0.3 — image segmentation is experimental. Verify all calculations and detected boundaries against calibrated microscopy and experimental measurements before engineering use.")
 
 st.markdown("""
-WAAM-Suite currently includes a process-energy and deposition calculator and a measured-bead geometry analyzer.
+WAAM-Suite currently includes a process-energy and deposition calculator, a measured-bead geometry estimator, and an experimental image-based bead geometry analyzer.
 It is an engineering calculation aid, not a process qualification tool.
 """)
 
@@ -148,6 +148,178 @@ with st.expander("How to measure bead width and height"):
     """)
 
 st.warning("Geometry estimates depend on the selected idealized profile. For accurate area, use digitized cross-sectional boundaries or image-based integration. The module does not currently calculate dilution, penetration area, wetting angle, or multi-bead overlap.")
+
+
+
+st.divider()
+
+# ---------------------------------------------------------------------
+# MODULE 3: IMAGE-BASED BEAD GEOMETRY
+# ---------------------------------------------------------------------
+st.header("Module 3 — Image-Based Bead Geometry Analysis")
+st.markdown("""
+Upload a polished cross-section image. This prototype uses grayscale thresholding
+to identify the bead region above the original substrate surface. You must calibrate
+the image and verify the detected boundary before using the measurements.
+""")
+
+uploaded_image = st.file_uploader(
+    "Upload bead cross-section image",
+    type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
+    key="bead_cross_section_upload"
+)
+
+if uploaded_image is not None:
+    try:
+        import cv2
+        import numpy as np
+        from PIL import Image
+        import matplotlib.pyplot as plt
+
+        pil_image = Image.open(uploaded_image).convert("RGB")
+        image_rgb = np.array(pil_image)
+        image_gray = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2GRAY)
+        image_height, image_width = image_gray.shape
+
+        st.caption(f"Image dimensions: {image_width} pixels wide × {image_height} pixels high.")
+        st.image(image_rgb, caption="Uploaded cross-section image", use_container_width=True)
+
+        st.subheader("3.1 Image calibration")
+        cal1, cal2 = st.columns(2)
+        with cal1:
+            pixels_per_mm = st.number_input(
+                "Calibration (pixels per mm)",
+                min_value=0.001, value=100.0, step=1.0, format="%.3f",
+                help="Determine this from the microscope scale bar. Example: a 1 mm scale bar spanning 100 pixels means 100 pixels/mm.",
+                key="image_pixels_per_mm"
+            )
+        with cal2:
+            substrate_y = st.number_input(
+                "Substrate reference line — Y coordinate (pixels)",
+                min_value=1, max_value=max(1, image_height - 1),
+                value=max(1, min(image_height - 1, int(image_height * 0.70))),
+                step=1,
+                help="Enter the image row corresponding to the original top surface of the substrate. Pixel coordinates start at the top-left corner; Y increases downward.",
+                key="image_substrate_y"
+            )
+
+        st.subheader("3.2 Segmentation settings")
+        seg1, seg2 = st.columns(2)
+        with seg1:
+            threshold = st.slider(
+                "Grayscale threshold",
+                min_value=0, max_value=255, value=100, step=1,
+                help="Adjust until the bead region is selected while the surrounding background is excluded.",
+                key="bead_threshold"
+            )
+        with seg2:
+            bead_tone = st.selectbox(
+                "Bead appearance",
+                ["Darker than background", "Brighter than background"],
+                key="bead_tone"
+            )
+
+        st.caption("The algorithm searches above the substrate reference line and selects the largest connected threshold region. If the detected region includes background or misses part of the bead, adjust the threshold and reference line.")
+
+        if pixels_per_mm > 0 and 0 < int(substrate_y) < image_height:
+            if bead_tone == "Darker than background":
+                binary = (image_gray < threshold).astype("uint8")
+            else:
+                binary = (image_gray > threshold).astype("uint8")
+
+            # Only analyze the region above the original substrate surface.
+            analysis_mask = np.zeros_like(binary, dtype="uint8")
+            analysis_mask[:int(substrate_y), :] = binary[:int(substrate_y), :]
+
+            # Remove isolated noise and close small gaps in the detected boundary.
+            kernel = np.ones((3, 3), np.uint8)
+            cleaned = cv2.morphologyEx(analysis_mask, cv2.MORPH_OPEN, kernel)
+            cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_CLOSE, kernel)
+
+            count, labels, stats, centroids = cv2.connectedComponentsWithStats(cleaned, connectivity=8)
+
+            if count <= 1:
+                st.warning("No bead region was detected. Try changing the grayscale threshold, bead appearance, or substrate reference line.")
+            else:
+                component_areas = stats[1:, cv2.CC_STAT_AREA]
+                largest_label = 1 + int(np.argmax(component_areas))
+                component_area_px = int(stats[largest_label, cv2.CC_STAT_AREA])
+                x0 = int(stats[largest_label, cv2.CC_STAT_LEFT])
+                y0 = int(stats[largest_label, cv2.CC_STAT_TOP])
+                bbox_width_px = int(stats[largest_label, cv2.CC_STAT_WIDTH])
+                bbox_height_px = int(stats[largest_label, cv2.CC_STAT_HEIGHT])
+
+                # Reject tiny selections that are likely image noise.
+                if component_area_px < 10 or bbox_width_px < 2 or bbox_height_px < 2:
+                    st.warning("The detected region is too small to measure reliably. Adjust the threshold or inspect the image quality.")
+                else:
+                    scale_sq = pixels_per_mm ** 2
+                    actual_area_mm2 = component_area_px / scale_sq
+                    actual_width_mm = bbox_width_px / pixels_per_mm
+                    actual_height_mm = (int(substrate_y) - y0) / pixels_per_mm
+                    actual_volume_100mm_cm3 = actual_area_mm2 * 100.0 / 1000.0
+
+                    overlay = image_rgb.copy()
+                    component_mask = (labels == largest_label).astype("uint8") * 255
+                    contours, _ = cv2.findContours(component_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                    cv2.drawContours(overlay, contours, -1, (255, 0, 0), 2)
+                    cv2.line(overlay, (0, int(substrate_y)), (image_width - 1, int(substrate_y)), (0, 255, 0), 2)
+
+                    st.subheader("3.3 Detected bead boundary")
+                    st.image(
+                        overlay,
+                        caption="Red: detected bead boundary. Green: user-defined original substrate reference line.",
+                        use_container_width=True
+                    )
+
+                    st.subheader("3.4 Image-derived results")
+                    out1, out2, out3 = st.columns(3)
+                    out1.metric("Detected cross-sectional area", f"{actual_area_mm2:.3f} mm²")
+                    out2.metric("Detected bead width", f"{actual_width_mm:.3f} mm")
+                    out3.metric("Detected reinforcement height", f"{actual_height_mm:.3f} mm")
+
+                    out4, out5 = st.columns(2)
+                    out4.metric("Estimated bead volume per 100 mm", f"{actual_volume_100mm_cm3:.4f} cm³")
+                    out5.metric("Detected bead pixels", f"{component_area_px:,}")
+
+                    st.markdown("**Calculation basis**")
+                    st.latex(r"A_{\mathrm{image}} = \frac{N_{\mathrm{bead\ pixels}}}{S^2}")
+                    st.latex(r"W = \frac{W_{\mathrm{pixels}}}{S}")
+                    st.latex(r"H = \frac{Y_{\mathrm{substrate}} - Y_{\mathrm{top}}}{S}")
+                    st.caption("S is the calibration in pixels/mm. The area is calculated from the number of selected pixels, not from a parabolic or elliptical profile assumption.")
+
+                    csv_text = (
+                        "Parameter,Value,Unit\n"
+                        f"Image width,{image_width},pixels\n"
+                        f"Image height,{image_height},pixels\n"
+                        f"Calibration,{pixels_per_mm},pixels/mm\n"
+                        f"Substrate reference Y,{int(substrate_y)},pixels\n"
+                        f"Grayscale threshold,{threshold},0-255\n"
+                        f"Detected area,{actual_area_mm2:.6f},mm^2\n"
+                        f"Detected width,{actual_width_mm:.6f},mm\n"
+                        f"Detected reinforcement height,{actual_height_mm:.6f},mm\n"
+                        f"Volume per 100 mm,{actual_volume_100mm_cm3:.6f},cm^3\n"
+                    )
+                    st.download_button(
+                        "Download image-analysis results (CSV)",
+                        data=csv_text,
+                        file_name="waam_bead_image_analysis.csv",
+                        mime="text/csv"
+                    )
+
+                    st.warning("""
+                    **Manual validation required:** This prototype selects the largest connected region after thresholding.
+                    It can misidentify pores, etched phases, scratches, scale bars, background, or substrate features as bead pixels.
+                    The area is only meaningful when the bead is correctly isolated and the substrate reference line is accurate.
+                    Compare the overlay with the original micrograph before accepting any result.
+                    """)
+        else:
+            st.warning("Enter a valid calibration and substrate reference line.")
+    except Exception as exc:
+        st.error(f"Could not analyze this image: {exc}")
+else:
+    st.info("Upload a clear cross-section image to begin. For best results, use a well-focused image with a visible bead–substrate boundary and a microscope scale bar.")
+
 
 st.header("Important limitations")
 st.markdown("""
