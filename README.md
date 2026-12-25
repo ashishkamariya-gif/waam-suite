@@ -10,14 +10,14 @@ The project brings together engineering calculations and image-based bead geomet
 
 **GitHub repository:** https://github.com/ashishkamariya-gif/waam-suite
 
-## Project objectives
+## Project Objectives
 
 - Provide accessible engineering calculators for WAAM.
 - Make calculation methods, equations, and assumptions transparent.
 - Support preliminary analysis of deposition and bead geometry.
 - Provide an accessible starting point for computational tools in WAAM research and manufacturing.
 
-## Current features
+## Current Features
 
 ### 1. Process Energy and Deposition Calculator
 
@@ -65,7 +65,7 @@ Features include:
 
 The image-processing results should be visually inspected and compared with independent measurements before engineering use.
 
-## Technology stack
+## Technology Stack
 
 - Python
 - Streamlit
@@ -74,7 +74,7 @@ The image-processing results should be visually inspected and compared with inde
 - Pillow
 - Matplotlib
 
-## Accessing the application
+## Accessing the Application
 
 WAAM-Suite is deployed using Streamlit Community Cloud.
 
@@ -84,7 +84,7 @@ https://waam-suite-7vwwu5y9wgkvadxcapb4xc.streamlit.app/
 
 No local Python installation is required to use the deployed application.
 
-## Running locally
+## Running Locally
 
 For users who want to run or modify the project locally:
 
@@ -103,7 +103,7 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Engineering considerations and limitations
+## Engineering Considerations and Limitations
 
 WAAM-Suite is an open-source prototype intended for preliminary engineering calculations and analysis.
 
@@ -115,7 +115,7 @@ WAAM-Suite is an open-source prototype intended for preliminary engineering calc
 
 The application is not a substitute for experimental characterization, welding procedure qualification, or engineering judgment.
 
-## Open-source contribution
+## Open-Source Contribution
 
 Contributions, suggestions, and feedback from the WAAM research and manufacturing community are welcome.
 
@@ -131,12 +131,6 @@ For calculation-related contributions, please provide:
 ## License
 
 This project is distributed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## Author
-
-**Ashish Yadav**
-
-WAAM | Wire Arc Additive Manufacturing | Process Engineering | Additive Manufacturing Research
 
 ---
 
