@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use WAAM-Suite in your research, please cite this software."
+title: "WAAM-Suite"
+version: 0.3.0
+date-released: 2026-12-25
+url: "https://github.com/ashishkamariya-gif/waam-suite"
+abstract: >
+  WAAM-Suite is an open-source engineering toolkit for Wire Arc Additive
+  Manufacturing (WAAM). It provides process energy and deposition
+  calculations, bead geometry estimation, and image-based bead
+  cross-sectional analysis.
+license: MIT
